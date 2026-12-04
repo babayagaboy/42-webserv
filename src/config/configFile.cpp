@@ -6,7 +6,7 @@
 /*   By: hgutterr <marvin@42.fr>                    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/27 17:37:39 by hgutterr          #+#    #+#             */
-/*   Updated: 2026/11/15 17:52:02 by hgutterr         ###   ########.fr       */
+/*   Updated: 2026/12/04 15:13:20 by hgutterr         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -367,8 +367,9 @@ int	checkPortCompatability(const std::vector<Server> &servers)
 
 	for (size_t i = 0; i < servers.size(); ++i) {
 		for (size_t j = i + 1; j < servers.size(); ++j) {
-			if (servers[i].serversConfs.getListenPort() == servers[j].serversConfs.getListenPort()) {
-				std::cout << "Config error: Different servers cannot listen to the same port" << std::endl;
+			if (servers[i].serversConfs.getListenPort() == servers[j].serversConfs.getListenPort()
+				&& servers[i].serversConfs.getHost() == servers[j].serversConfs.getHost()) {
+				std::cout << "Config error: Different servers cannot listen to the same interface:port" << std::endl;
 				return 0;
 			}
 		}
