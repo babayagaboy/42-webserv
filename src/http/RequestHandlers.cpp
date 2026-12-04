@@ -6,7 +6,7 @@
 /*   By: hgutterr <marvin@42.fr>                    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/08/10 14:19:37 by hgutterr          #+#    #+#             */
-/*   Updated: 2026/11/23 19:22:10 by hgutterr         ###   ########.fr       */
+/*   Updated: 2026/12/04 15:51:00 by hgutterr         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -133,10 +133,10 @@ int	method_POST(Client &c, Server &s, int l)
 		close(pipeFromCgi[0]);
 
 		if (dup2(pipeToCgi[0], STDIN_FILENO) == -1)
-			_exit(1);
+			std::exit(1);
 
 		if (dup2(pipeFromCgi[1], STDOUT_FILENO) == -1)
-			_exit(1);
+			std::exit(1);
 
 		close(pipeToCgi[0]);
 		close(pipeFromCgi[1]);
@@ -144,7 +144,7 @@ int	method_POST(Client &c, Server &s, int l)
 		execve(argv[0], argv, envp.data());
 
 		perror("execve");
-		_exit(127);
+		std::exit(127);
 	}
 
 	close(pipeToCgi[0]);
@@ -248,7 +248,7 @@ int	method_DELETE(Client &c, Server &s, int l)
 				s.handleError(c, l, 403);
 				return 1;
 			}
-			if (unlink(filePath.c_str()) == 0)
+			if (std::remove(filePath.c_str()) == 0)
 			{
 				HTTPresponse response;
 				response.setStatusCode(204);
@@ -332,17 +332,17 @@ int	method_DELETE(Client &c, Server &s, int l)
 		close(pipeFromCgi[0]);
 
 		if (dup2(pipeToCgi[0], STDIN_FILENO) == -1)
-			_exit(1);
+			std::exit(1);
 
 		if (dup2(pipeFromCgi[1], STDOUT_FILENO) == -1)
-			_exit(1);
+			std::exit(1);
 
 		close(pipeToCgi[0]);
 		close(pipeFromCgi[1]);
 
 		execve(argv[0], argv, envp.data());
 
-		_exit(127);
+		std::exit(127);
 	}
 
 	close(pipeToCgi[0]);
@@ -510,16 +510,16 @@ int	method_PUT(Client &c, Server &s, int l)
 		close(pipeFromCgi[0]);
 
 		if (dup2(pipeToCgi[0], STDIN_FILENO) == -1)
-			_exit(1);
+			std::exit(1);
 
 		if (dup2(pipeFromCgi[1], STDOUT_FILENO) == -1)
-			_exit(1);
+			std::exit(1);
 
 		close(pipeToCgi[0]);
 		close(pipeFromCgi[1]);
 
 		execve(argv[0], argv, envp.data());
-		_exit(127);
+		std::exit(127);
 	}
 
 	close(pipeToCgi[0]);
@@ -668,16 +668,16 @@ int method_GET(Client &c, Server &s, int l)
             close(pipeFromCgi[0]);
 
             if (dup2(pipeToCgi[0], STDIN_FILENO) == -1)
-                _exit(1);
+                std::exit(1);
             if (dup2(pipeFromCgi[1], STDOUT_FILENO) == -1)
-                _exit(1);
+                std::exit(1);
 
             close(pipeToCgi[0]);
             close(pipeFromCgi[1]);
 
             execve(argv[0], argv, envp.data());
             perror("execve");
-            _exit(127);
+            std::exit(127);
         }
 
         close(pipeToCgi[0]);
