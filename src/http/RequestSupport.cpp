@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   RequestSupport.cpp                                 :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: biphuyal <biphuyal@student.42lisboa.com    +#+  +:+       +#+        */
+/*   By: hgutterr <marvin@42.fr>                    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/08/24 15:57:33 by hgutterr          #+#    #+#             */
-/*   Updated: 2026/11/08 16:37:53 by biphuyal         ###   ########.fr       */
+/*   Updated: 2026/12/04 16:07:12 by hgutterr         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,7 +22,19 @@
 #include <sys/stat.h>
 #include <dirent.h>
 #include <stdlib.h>
+#include <limits.h>
 
+static std::string makeAbsolutePath(const std::string &path)
+{
+	if (path.empty() || path[0] == '/')
+		return path;
+
+	char currentDirectory[PATH_MAX];
+	if (getcwd(currentDirectory, sizeof(currentDirectory)) == NULL)
+		return path;
+
+	return std::string(currentDirectory) + "/" + path;
+}
 
 std::string convertToUpperCase(std::string text)
 {
@@ -56,7 +68,6 @@ std::vector<std::string> buildEnvironment(const Client &c, const Server &s, std:
 {
     std::vector<std::string> enviorment;
     std::map<std::string, std::string>::const_iterator it;
-	char resolvedPath[PATH_MAX];
 
     enviorment.push_back("REQUEST_METHOD=" + c.request.method);
     enviorment.push_back("SERVER_PROTOCOL=" + c.request.version);
@@ -75,9 +86,7 @@ std::vector<std::string> buildEnvironment(const Client &c, const Server &s, std:
 			s.serversConfs.getLocations()[locationIndex].getPagePath();
 		if (!documentRoot.empty())
 		{
-			char resolvedRoot[PATH_MAX];
-			if (realpath(documentRoot.c_str(), resolvedRoot) != NULL)
-				documentRoot = resolvedRoot;
+			documentRoot = makeAbsolutePath(documentRoot);
 			enviorment.push_back("DOCUMENT_ROOT=" + documentRoot);
 		}
 	}
@@ -95,12 +104,8 @@ std::vector<std::string> buildEnvironment(const Client &c, const Server &s, std:
 	enviorment.push_back("PATH_INFO=" + scriptName);
 	enviorment.push_back("REQUEST_URI=" + scriptName);
 	enviorment.push_back("QUERY_STRING=" + queryString);
-	if (realpath(execLoc.c_str(), resolvedPath) != NULL)
-		enviorment.push_back("SCRIPT_FILENAME=" + std::string(resolvedPath));
-	else
-		enviorment.push_back("SCRIPT_FILENAME=" + execLoc);
+	enviorment.push_back("SCRIPT_FILENAME=" + makeAbsolutePath(execLoc));
 
-    // Required by some PHP CGI builds
     enviorment.push_back("REDIRECT_STATUS=1");
 
 	bool hasCookieHeader = false;

@@ -6,7 +6,7 @@
 /*   By: hgutterr <marvin@42.fr>                    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/28 16:14:30 by myivanov          #+#    #+#             */
-/*   Updated: 2026/11/15 17:31:12 by hgutterr         ###   ########.fr       */
+/*   Updated: 2026/12/04 16:07:29 by hgutterr         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,8 +32,6 @@ struct Session{
 	std::string username;
 	bool		isLoggedIn;
 	unsigned long	requestCount;
-	//time_t 		created;
-	//time_t		lastAccess;
 
 	Session();
 };
