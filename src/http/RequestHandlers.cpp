@@ -24,8 +24,6 @@
 #include <dirent.h>
 #include <netdb.h>
 #include <limits.h>
-#include <cstdio>
-#include <cstdlib>
 
 
 int	method_POST(Client &c, Server &s, int l)
@@ -114,11 +112,6 @@ int	method_POST(Client &c, Server &s, int l)
 		return 1;
 	}
 
-	// Flush before fork: std::exit in the child must not replay parent output.
-	std::cout.flush();
-	std::cerr.flush();
-	std::clog.flush();
-	std::fflush(NULL);
 	pid_t pid = fork();
 
 	if (pid == -1)
@@ -140,10 +133,10 @@ int	method_POST(Client &c, Server &s, int l)
 		close(pipeFromCgi[0]);
 
 		if (dup2(pipeToCgi[0], STDIN_FILENO) == -1)
-			std::exit(1);
+			_exit(1);
 
 		if (dup2(pipeFromCgi[1], STDOUT_FILENO) == -1)
-			std::exit(1);
+			_exit(1);
 
 		close(pipeToCgi[0]);
 		close(pipeFromCgi[1]);
@@ -151,7 +144,7 @@ int	method_POST(Client &c, Server &s, int l)
 		execve(argv[0], argv, envp.data());
 
 		perror("execve");
-		std::exit(127);
+		_exit(127);
 	}
 
 	close(pipeToCgi[0]);
@@ -255,7 +248,7 @@ int	method_DELETE(Client &c, Server &s, int l)
 				s.handleError(c, l, 403);
 				return 1;
 			}
-			if (std::remove(filePath.c_str()) == 0)
+			if (unlink(filePath.c_str()) == 0)
 			{
 				HTTPresponse response;
 				response.setStatusCode(204);
@@ -317,11 +310,6 @@ int	method_DELETE(Client &c, Server &s, int l)
 		return 1;
 	}
 
-	// Flush before fork: std::exit in the child must not replay parent output.
-	std::cout.flush();
-	std::cerr.flush();
-	std::clog.flush();
-	std::fflush(NULL);
 	pid_t pid = fork();
 
 	if (pid == -1)
@@ -344,17 +332,17 @@ int	method_DELETE(Client &c, Server &s, int l)
 		close(pipeFromCgi[0]);
 
 		if (dup2(pipeToCgi[0], STDIN_FILENO) == -1)
-			std::exit(1);
+			_exit(1);
 
 		if (dup2(pipeFromCgi[1], STDOUT_FILENO) == -1)
-			std::exit(1);
+			_exit(1);
 
 		close(pipeToCgi[0]);
 		close(pipeFromCgi[1]);
 
 		execve(argv[0], argv, envp.data());
 
-		std::exit(127);
+		_exit(127);
 	}
 
 	close(pipeToCgi[0]);
@@ -500,11 +488,6 @@ int	method_PUT(Client &c, Server &s, int l)
 		return 1;
 	}
 
-	// Flush before fork: std::exit in the child must not replay parent output.
-	std::cout.flush();
-	std::cerr.flush();
-	std::clog.flush();
-	std::fflush(NULL);
 	pid_t pid = fork();
 
 	if (pid == -1)
@@ -527,16 +510,16 @@ int	method_PUT(Client &c, Server &s, int l)
 		close(pipeFromCgi[0]);
 
 		if (dup2(pipeToCgi[0], STDIN_FILENO) == -1)
-			std::exit(1);
+			_exit(1);
 
 		if (dup2(pipeFromCgi[1], STDOUT_FILENO) == -1)
-			std::exit(1);
+			_exit(1);
 
 		close(pipeToCgi[0]);
 		close(pipeFromCgi[1]);
 
 		execve(argv[0], argv, envp.data());
-		std::exit(127);
+		_exit(127);
 	}
 
 	close(pipeToCgi[0]);
@@ -666,11 +649,6 @@ int method_GET(Client &c, Server &s, int l)
             return 1;
         }
 
-        // Flush before fork: std::exit in the child must not replay parent output.
-        std::cout.flush();
-        std::cerr.flush();
-        std::clog.flush();
-        std::fflush(NULL);
         pid_t pid = fork();
 
         if (pid == -1)
@@ -690,16 +668,16 @@ int method_GET(Client &c, Server &s, int l)
             close(pipeFromCgi[0]);
 
             if (dup2(pipeToCgi[0], STDIN_FILENO) == -1)
-                std::exit(1);
+                _exit(1);
             if (dup2(pipeFromCgi[1], STDOUT_FILENO) == -1)
-                std::exit(1);
+                _exit(1);
 
             close(pipeToCgi[0]);
             close(pipeFromCgi[1]);
 
             execve(argv[0], argv, envp.data());
             perror("execve");
-            std::exit(127);
+            _exit(127);
         }
 
         close(pipeToCgi[0]);
