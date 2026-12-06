@@ -1,107 +1,113 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Check, FileCode2, Save } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
-import { loadFiles, sendFileRequest } from "../lib/files";
+import { loadFiles, loadTextFile, sendFileRequest } from "../lib/files";
 
 const methods = {
-  POST: { label: "Create file", description: "Create a new file. The filename must not already exist." },
-  PATCH: { label: "Update file", description: "Update an existing file with the content below." },
-  PUT: { label: "Create or replace file", description: "Replace a file's full content, or create it if it does not exist." },
+  POST: { label: "Create", action: "Create file", endpoint: "/create_file.py" },
+  PATCH: { label: "Update", action: "Save changes", endpoint: "/patch_file.py" },
+  PUT: { label: "Replace", action: "Create or replace file", endpoint: "/put_file.py" },
 };
 
-function FileEditor() {
+export default function FileEditor() {
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedMethod = searchParams.get("method");
   const method = Object.hasOwn(methods, requestedMethod) ? requestedMethod : "POST";
-  const [filename, setFilename] = useState(searchParams.get("file") || "");
+  const selectedFile = searchParams.get("file") || "";
+  const [filename, setFilename] = useState(selectedFile);
   const [content, setContent] = useState("");
   const [files, setFiles] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [loadingFile, setLoadingFile] = useState(Boolean(selectedFile));
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [dirty, setDirty] = useState(false);
+  const [unreadableFile, setUnreadableFile] = useState("");
+  const lineNumbers = useRef(null);
+  const disabled = busy || loadingFile;
 
   useEffect(() => {
     const controller = new AbortController();
-    loadFiles(controller.signal).then(setFiles).catch((error) => {
-      if (!controller.signal.aborted) setError(error.message);
-    });
+    loadFiles(controller.signal).then(setFiles).catch(() => { /* File suggestions are optional. */ });
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    if (!selectedFile) return;
+    const controller = new AbortController();
+    loadTextFile(selectedFile, controller.signal)
+      .then((text) => { setContent(text); setDirty(false); })
+      .catch((error) => { if (!controller.signal.aborted) { setError(error.message); setUnreadableFile(selectedFile); } })
+      .finally(() => { if (!controller.signal.aborted) setLoadingFile(false); });
+    return () => controller.abort();
+  }, [selectedFile]);
 
   async function loadContent() {
     setBusy(true);
     setMessage("");
     setError("");
     try {
-      const response = await fetch(`/files/${encodeURIComponent(filename.trim())}`);
-      if (!response.ok) throw new Error(`Could not load file (${response.status}).`);
-      setContent(await response.text());
-      setMessage("File content loaded.");
-    } catch (error) {
-      setError(error.message);
-    } finally {
-      setBusy(false);
-    }
+      setContent(await loadTextFile(filename.trim()));
+      setUnreadableFile("");
+      setDirty(false);
+      setMessage("Content loaded");
+    } catch (error) { setError(error.message); setUnreadableFile(filename.trim()); }
+    finally { setBusy(false); }
   }
 
   async function submitFile(event) {
     event.preventDefault();
     const name = filename.trim();
     if (!name) return;
+    if (name.includes("/") || name.includes("\\") || name === "." || name === "..") {
+      setError("Use a filename without folders, such as notes.txt.");
+      return;
+    }
     setBusy(true);
     setMessage("");
     setError("");
     try {
-      const result = await sendFileRequest(method, name, content);
-      setMessage(result || `${name} saved.`);
+      await sendFileRequest(method, name, content);
+      setMessage(method === "POST" ? `Created ${name}` : `Saved ${name}`);
+      setDirty(false);
       setFiles((current) => current.includes(name) ? current : [...current, name]);
-    } catch (error) {
-      setError(error.message);
-    } finally {
-      setBusy(false);
-    }
+    } catch (error) { setError(error.message); }
+    finally { setBusy(false); }
   }
 
-  function changeMethod(event) {
-    setSearchParams({ method: event.target.value }, { replace: true });
+  function changeMethod(value) {
+    const next = { method: value };
+    if (selectedFile) next.file = selectedFile;
+    setSearchParams(next, { replace: true });
     setMessage("");
     setError("");
   }
 
   return (
-    <section className="mx-auto max-w-3xl" aria-labelledby="editor-title">
-      <h1 id="editor-title" className="text-3xl font-semibold">File editor</h1>
-      <p className="mb-8 mt-2 text-base-content/75">Create or edit text files in one place.</p>
-      <form onSubmit={submitFile}>
-        <fieldset className="grid gap-5" disabled={busy}>
-          <div>
-            <label className="mb-2 block text-sm font-medium" htmlFor="editor-method">Request method</label>
-            <select id="editor-method" className="select select-bordered w-full" value={method} onChange={changeMethod} aria-describedby="method-description">
-              {Object.entries(methods).map(([value, { label }]) => <option key={value} value={value}>{value} — {label}</option>)}
-            </select>
-            <p id="method-description" className="mt-2 text-sm text-base-content/75">{methods[method].description}</p>
-          </div>
-          <div>
-            <label className="mb-2 block text-sm font-medium" htmlFor="editor-filename">Filename</label>
-            <div className="flex gap-3">
-              <input id="editor-filename" className="input input-bordered w-full" list={method === "POST" ? undefined : "existing-files"} value={filename} onChange={(event) => setFilename(event.target.value)} placeholder="example.txt" required />
-              {method !== "POST" && <button className="btn btn-outline" type="button" onClick={loadContent} disabled={!filename.trim() || busy}>Load content</button>}
+    <div className="workspace-page editor-page">
+      <div className="page-heading"><div><h1>File editor</h1></div><Link className="text-link" to="/files"><ArrowLeft size={16} aria-hidden="true" />Back to files</Link></div>
+      <form className="editor-workspace" onSubmit={submitFile}>
+        <aside className="editor-settings">
+          <fieldset disabled={disabled} className="method-fieldset"><legend>Request method</legend>
+            {Object.entries(methods).map(([value, details]) => <label className={`method-option ${method === value ? "is-selected" : ""}`} key={value}><input type="radio" name="editor-method" value={value} checked={method === value} onChange={() => changeMethod(value)} /><span>{details.label}</span><code>{value}</code></label>)}
+          </fieldset>
+          <div className="request-summary"><span>Endpoint</span><code>{methods[method].endpoint}</code><span>Content type</span><code>application/json</code></div>
+          <Link className="text-link editor-help-link" to="/files">Browse existing files <ArrowRight size={15} aria-hidden="true" /></Link>
+        </aside>
+        <div className="editor-main">
+          <fieldset disabled={disabled} className="editor-fields">
+            <div className="filename-field"><label htmlFor="editor-filename">Filename</label><div className="filename-controls"><div className="filename-input"><FileCode2 size={18} aria-hidden="true" /><input id="editor-filename" list={method === "POST" ? undefined : "existing-files"} value={filename} onChange={(event) => { setFilename(event.target.value); setMessage(""); }} placeholder="notes.txt" required autoComplete="off" spellCheck={false} /></div>{method !== "POST" && <button className="button button-secondary" type="button" onClick={loadContent} disabled={!filename.trim() || disabled}>Load content</button>}</div><datalist id="existing-files">{files.map((file) => <option key={file} value={file} />)}</datalist></div>
+            <div className="content-field">
+              <div className="editor-toolbar"><label htmlFor="editor-content">Content</label><span>{loadingFile ? "Loading…" : dirty ? "Unsaved changes" : "Plain text"}</span></div>
+              <div className="code-editor"><div className="line-numbers" ref={lineNumbers} aria-hidden="true">{content.split("\n").map((_, index) => <span key={index}>{index + 1}</span>)}</div><textarea id="editor-content" value={content} onChange={(event) => { setContent(event.target.value); setDirty(true); setMessage(""); }} onScroll={(event) => { if (lineNumbers.current) lineNumbers.current.scrollTop = event.target.scrollTop; }} placeholder="Write your file content here…" spellCheck={false} /></div>
+              <div className="editor-statusbar"><span>UTF-8</span><span>{new TextEncoder().encode(content).length.toLocaleString()} bytes</span></div>
             </div>
-            <datalist id="existing-files">{files.map((file) => <option key={file} value={file} />)}</datalist>
-          </div>
-          <div>
-            <label className="mb-2 block text-sm font-medium" htmlFor="editor-content">File content</label>
-            <textarea id="editor-content" className="textarea textarea-bordered min-h-64 w-full font-mono" value={content} onChange={(event) => setContent(event.target.value)} placeholder="Enter the file content" />
-          </div>
-          <div className="flex items-center gap-4">
-            <button className="btn btn-primary" type="submit" disabled={busy || !filename.trim()}>{busy ? "Working…" : methods[method].label}</button>
-            <Link className="link" to="/files">Browse files</Link>
-          </div>
-        </fieldset>
+            <div className="editor-submit"><span className="save-note">{method === "PUT" ? "Existing content will be replaced" : "Saved directly to the server"}</span><button className="button button-primary" type="submit" disabled={disabled || !filename.trim() || unreadableFile === filename.trim()}><Save size={16} aria-hidden="true" />{disabled ? "Working…" : methods[method].action}</button></div>
+          </fieldset>
+          {error && <p className="notice notice-error" role="alert">{error}</p>}
+          {message && <p className="notice notice-success" role="status"><Check size={16} aria-hidden="true" />{message}</p>}
+        </div>
       </form>
-      {error && <p className="mt-5 text-error" role="alert">{error}</p>}
-      {message && <p className="mt-5 whitespace-pre-wrap text-success" role="status">{message}</p>}
-    </section>
+    </div>
   );
 }
-
-export default FileEditor;

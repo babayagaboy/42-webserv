@@ -8,6 +8,10 @@ const server = 'http://127.0.0.1:8808'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   base: '/react/',
+  build: {
+    outDir: '../www/simple/react',
+    emptyOutDir: false,
+  },
   server: {
     cors: false,
     proxy: {

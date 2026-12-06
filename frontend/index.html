@@ -2,11 +2,20 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="512x512" href="%BASE_URL%web-server.png" />
+    <link rel="preload" href="%BASE_URL%fonts/barlow-semi-condensed-600.ttf" as="font" type="font/ttf" crossorigin />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>webserver</title>
+    <meta name="description" content="Webserv — a C++98 HTTP server built for the 42 curriculum. Browse files, edit content, and inspect real HTTP responses." />
+    <meta name="theme-color" content="#f3f5f7" />
+    <title>Webserv — C++98 HTTP server</title>
   </head>
   <body>
+    <!-- THESIS: An HTTP server presented as a working instrument, with real requests as the exhibit.
+    OWN-WORLD: Chalk surfaces, indigo instrument field, precise rules, condensed Barlow headings and plain controls.
+    STORY: Send a request, then explore files or open the editor.
+    FIRST VIEWPORT: One centered indigo request instrument, a compact Code link, and two single-line file actions below. No introduction or capability section.
+    FORM: Workshop instrument panel, grounded candidate 7, seed ab678f05. Signature interaction: sending a request activates the request path and replaces the response with actual server output.
+    FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance -->
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
